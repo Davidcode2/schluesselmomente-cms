@@ -34,11 +34,44 @@ yarn build
 
 ## ⚙️ Deployment
 
-Strapi gives you many possible deployment options for your project including [Strapi Cloud](https://cloud.strapi.io). Browse the [deployment section of the documentation](https://docs.strapi.io/dev-docs/deployment) to find the best solution for your use case.
+This Strapi CMS is deployed to a Kubernetes cluster using GitOps with ArgoCD.
 
-```
-yarn strapi deploy
-```
+### Deployment Workflow
+
+1. **Push to `main` branch** → Triggers GitHub Actions workflow
+2. **Build Docker image** → Creates and pushes image to GitHub Container Registry (GHCR)
+3. **ArgoCD sync** → Automatically detects new image and deploys to k8s cluster
+
+### Manual Deployment
+
+No manual deployment needed! ArgoCD continuously monitors the [app-of-apps repository](https://github.com/Davidcode2/app-of-apps) and automatically syncs changes.
+
+### Image Tags
+
+The CI/CD pipeline creates multiple tags:
+- `latest` - Latest build from main branch
+- `sha-<commit>` - Specific commit SHA for rollback capability
+- `main` - Branch name tag
+
+### Kubernetes Resources
+
+Kubernetes manifests are managed in the [app-of-apps repository](https://github.com/Davidcode2/app-of-apps/tree/main/schluesselmomente-cms):
+- Deployment (Strapi + PostgreSQL)
+- Services
+- Ingress (admin.schluesselmomente-freiburg.de)
+- PersistentVolumeClaims
+- ExternalSecrets (AWS Parameter Store)
+
+### Secrets Management
+
+Secrets are stored in AWS Parameter Store and synced to Kubernetes via External Secrets Operator. Required secrets:
+- `/schluesselmomente/strapi/admin_jwt_secret`
+- `/schluesselmomente/strapi/api_token_salt`
+- `/schluesselmomente/strapi/app_keys`
+- `/schluesselmomente/strapi/db/password`
+- `/schluesselmomente/strapi/db/encryption_key`
+- `/schluesselmomente/strapi/jwt_secret`
+- `/schluesselmomente/strapi/transfer_token_salt`
 
 ## 📚 Learn more
 
